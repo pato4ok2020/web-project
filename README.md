@@ -72,3 +72,7 @@ npm run db:seed
 ```bash
 npm run start:dev
 ```
+
+## Swagger
+
+[Swagger](http://localhost:3000/api)
