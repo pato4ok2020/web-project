@@ -23,7 +23,10 @@ export class CompanyController {
   @Put('profile')
   @ApiSecurity('x-user-id')
   @ApiOperation({ summary: 'Редактирование профиля своей компании (COMPANY)' })
-  updateProfile(@Headers('x-user-id') userId: string | undefined, @Body() dto: UpdateCompanyDto) {
+  updateProfile(
+    @Headers('x-user-id') userId: string | undefined,
+    @Body() dto: UpdateCompanyDto,
+  ) {
     return this.companyService.updateProfile(userId, dto);
   }
 }
