@@ -1,13 +1,19 @@
 import {
   ConflictException,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import { db } from '../../prisma/db.js';
 import { LoginDto, RegisterDto } from './auth.dto.js';
 
 @Injectable()
 export class AuthService {
+  constructor(
+    @Inject('EMAIL_SERVICE') private readonly emailClient: ClientProxy,
+  ) {}
+
   async register(dto: RegisterDto) {
     const existingUser = await db.orm.public.User.where({
       email: dto.email,
@@ -16,7 +22,7 @@ export class AuthService {
       throw new ConflictException('Пользователь с таким email уже существует');
     }
 
-    return db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const user = await tx.orm.public.User.create({
         email: dto.email,
         password: dto.password,
@@ -39,6 +45,19 @@ export class AuthService {
       });
       return { user, company };
     });
+
+    this.emailClient
+      .emit('user_registered', {
+        email: dto.email,
+        name: dto.name,
+        role: dto.role,
+      })
+      .subscribe({
+        error: (error) =>
+          console.error('Ошибка отправки события в RabbitMQ:', error),
+      });
+
+    return result;
   }
 
   async login(dto: LoginDto) {
